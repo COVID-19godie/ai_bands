@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Build / logs
+logs/
+*.log
+
+# Generated audio / midi outputs
+exports/
+analysis_cache/
+analysis_cache_test/
+*.mid
+*.midi
+*.wav
+*.mp3
+*.flac
+
+# Temporary render cache
+*_render_tmp.wav
+
+# Downloaded archives / local tooling
+*.zip
+tools/ffmpeg/
+
+# Local audio engines / soundfonts
+default.sf2
+soundfonts/*.sf2
+

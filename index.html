@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Bands MIDI Arranger Demo</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: rgba(255, 252, 245, 0.9);
+      --panel-strong: #fffaf1;
+      --ink: #1d2b2a;
+      --muted: #5a6a68;
+      --line: rgba(29, 43, 42, 0.12);
+      --accent: #c65d3a;
+      --accent-dark: #924226;
+      --accent-soft: #f3c9a6;
+      --success: #2f6b52;
+      --shadow: 0 24px 60px rgba(72, 55, 35, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(198, 93, 58, 0.18), transparent 34%),
+        radial-gradient(circle at right, rgba(47, 107, 82, 0.16), transparent 30%),
+        linear-gradient(180deg, #f7f2e9 0%, #eee4d3 100%);
+      min-height: 100vh;
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 28px auto;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero {
+      padding: 28px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -80px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(198, 93, 58, 0.2), transparent 68%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(198, 93, 58, 0.1);
+      color: var(--accent-dark);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      margin: 16px 0 12px;
+      font-size: clamp(30px, 6vw, 54px);
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      max-width: 700px;
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--muted);
+      margin: 0 0 22px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .chip {
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .chip strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .chip span {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .controls,
+    .guide {
+      padding: 24px;
+    }
+
+    .controls h2,
+    .guide h2 {
+      margin: 0 0 14px;
+      font-size: 22px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    input,
+    textarea,
+    button {
+      font: inherit;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.78);
+      padding: 14px 16px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: rgba(198, 93, 58, 0.55);
+      box-shadow: 0 0 0 4px rgba(198, 93, 58, 0.12);
+    }
+
+    textarea {
+      min-height: 210px;
+      resize: vertical;
+      line-height: 1.6;
+      font-family: Consolas, "SFMono-Regular", monospace;
+      font-size: 14px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .primary {
+      background: linear-gradient(135deg, var(--accent) 0%, #dd8651 100%);
+      color: white;
+      font-weight: 700;
+      box-shadow: 0 14px 30px rgba(198, 93, 58, 0.24);
+    }
+
+    .secondary {
+      background: rgba(47, 107, 82, 0.1);
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .status {
+      margin-top: 14px;
+      min-height: 24px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .status.ok {
+      color: var(--success);
+    }
+
+    .status.error {
+      color: #b43f30;
+    }
+
+    .guide {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .steps,
+    .schema,
+    .sample {
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+    }
+
+    .steps p,
+    .schema p,
+    .sample p {
+      margin: 8px 0 0;
+      line-height: 1.7;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .steps ol {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.8;
+      font-size: 14px;
+    }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: rgba(29, 43, 42, 0.07);
+      font-family: Consolas, "SFMono-Regular", monospace;
+      font-size: 0.95em;
+    }
+
+    pre {
+      margin: 12px 0 0;
+      padding: 14px;
+      border-radius: 16px;
+      background: #201f1d;
+      color: #f5efe6;
+      overflow: auto;
+      font-family: Consolas, "SFMono-Regular", monospace;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 980px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .hero-grid,
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .hero,
+      .controls,
+      .guide {
+        padding: 18px;
+      }
+
+      h1 {
+        line-height: 1.05;
+      }
+
+      textarea {
+        min-height: 180px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="card hero" style="grid-column: 1 / -1;">
+      <div class="eyebrow">AI Bands · MIDI Arranger Demo</div>
+      <h1>把旋律和和弦<br>直接喂给 Python 引擎</h1>
+      <p class="subtitle">
+        这个演示页会把你填写的主旋律、和弦进行、BPM 和音量参数发送到本地 Python 服务，
+        然后调用 <code>midi_exporter.py</code> 导出双轨 MIDI。适合先验证数据格式，再接入你后面的智能编曲流水线。
+      </p>
+      <div class="hero-grid">
+        <div class="chip">
+          <strong>旋律轨</strong>
+          <span>使用音名和时值，例如 <code>["C4", 1]</code>，支持 <code>"REST"</code> 和 <code>null</code> 休止符。</span>
+        </div>
+        <div class="chip">
+          <strong>和弦轨</strong>
+          <span>使用 <code>[起始拍, 持续拍, [音高列表]]</code>，例如 <code>[0, 4, [60,64,67]]</code>。</span>
+        </div>
+        <div class="chip">
+          <strong>一键导出</strong>
+          <span>点按钮后浏览器会直接下载生成好的 <code>.mid</code> 文件，方便你马上拖进 DAW 试听。</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls">
+      <h2>编曲输入面板</h2>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="bpm">BPM</label>
+          <input id="bpm" type="number" min="40" max="240" value="90">
+        </div>
+        <div class="field">
+          <label for="melodyVolume">旋律音量</label>
+          <input id="melodyVolume" type="number" min="1" max="127" value="100">
+        </div>
+        <div class="field">
+          <label for="chordVolume">和弦音量</label>
+          <input id="chordVolume" type="number" min="1" max="127" value="80">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="outputName">导出文件名</label>
+        <input id="outputName" type="text" value="mvp_step2_arranger.mid">
+      </div>
+
+      <div class="field">
+        <label for="melodyInput">主旋律 JSON</label>
+        <textarea id="melodyInput"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="chordInput">和弦进行 JSON</label>
+        <textarea id="chordInput"></textarea>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="exportBtn">生成并下载 MIDI</button>
+        <button class="secondary" id="fillSampleBtn">填充示例数据</button>
+      </div>
+
+      <div class="status" id="status">等待输入。你可以先点“填充示例数据”再导出。</div>
+    </section>
+
+    <aside class="card guide">
+      <h2>怎么用</h2>
+
+      <div class="steps">
+        <strong>本地启动</strong>
+        <ol>
+          <li>在当前目录运行 <code>python app.py</code></li>
+          <li>浏览器打开 <code>http://127.0.0.1:8000</code></li>
+          <li>修改 JSON 数据后点击“生成并下载 MIDI”</li>
+        </ol>
+      </div>
+
+      <div class="schema">
+        <strong>数据格式</strong>
+        <p>旋律：每个元素是 <code>[音名, 持续拍数]</code>，例如 <code>["E4", 0.5]</code>。</p>
+        <p>休止符：使用 <code>["REST", 1]</code> 或 <code>[null, 1]</code>。</p>
+        <p>和弦：每个元素是 <code>[起始拍数, 持续拍数, MIDI 音高数组]</code>。</p>
+      </div>
+
+      <div class="sample">
+        <strong>对应的 Python 接口</strong>
+        <pre>from midi_exporter import export_arrangement_to_midi
+
+melody_score = [
+    ("C4", 1),
+    ("D4", 1),
+    ("REST", 1),
+    ("G4", 1),
+]
+
+chord_progression = [
+    (0, 4, [60, 64, 67]),
+    (4, 4, [55, 59, 62]),
+]
+
+export_arrangement_to_midi(
+    melody_score=melody_score,
+    chord_progression=chord_progression,
+    output_path="demo.mid",
+    bpm=90,
+)</pre>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const sampleMelody = [
+      ["C4", 1],
+      ["D4", 1],
+      ["E4", 1],
+      ["REST", 1],
+      ["G4", 1],
+      ["A4", 1],
+      [null, 0.5],
+      ["G4", 0.5],
+      ["E4", 1],
+      ["D4", 1],
+      ["C4", 1]
+    ];
+
+    const sampleChords = [
+      [0, 4, [60, 64, 67]],
+      [4, 4, [55, 59, 62]],
+      [8, 3, [53, 57, 60]]
+    ];
+
+    const melodyInput = document.getElementById("melodyInput");
+    const chordInput = document.getElementById("chordInput");
+    const status = document.getElementById("status");
+    const exportBtn = document.getElementById("exportBtn");
+    const fillSampleBtn = document.getElementById("fillSampleBtn");
+
+    function setStatus(message, type = "") {
+      status.textContent = message;
+      status.className = `status ${type}`.trim();
+    }
+
+    function fillSampleData() {
+      melodyInput.value = JSON.stringify(sampleMelody, null, 2);
+      chordInput.value = JSON.stringify(sampleChords, null, 2);
+      setStatus("示例数据已填充，可以直接导出。", "ok");
+    }
+
+    async function exportMidi() {
+      try {
+        setStatus("正在调用本地 Python 引擎生成 MIDI...", "");
+
+        const payload = {
+          bpm: Number(document.getElementById("bpm").value),
+          melody_volume: Number(document.getElementById("melodyVolume").value),
+          chord_volume: Number(document.getElementById("chordVolume").value),
+          output_name: document.getElementById("outputName").value.trim() || "web_arranger.mid",
+          melody_score: JSON.parse(melodyInput.value),
+          chord_progression: JSON.parse(chordInput.value)
+        };
+
+        const response = await fetch("/api/export", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ error: "导出失败，请检查输入格式。" }));
+          throw new Error(errorData.error || "导出失败");
+        }
+
+        const blob = await response.blob();
+        const downloadName = payload.output_name.endsWith(".mid")
+          ? payload.output_name
+          : `${payload.output_name}.mid`;
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = downloadName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+
+        setStatus(`导出成功，已开始下载 ${downloadName}。`, "ok");
+      } catch (error) {
+        setStatus(`导出失败：${error.message}`, "error");
+      }
+    }
+
+    fillSampleBtn.addEventListener("click", fillSampleData);
+    exportBtn.addEventListener("click", exportMidi);
+    fillSampleData();
+  </script>
+</body>
+</html>
